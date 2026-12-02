@@ -108,7 +108,7 @@ local function wander(dino)
 				dino.Entry.Z + rng:NextNumber(-radius, radius)
 			)
 			-- Desconta metade do corpo para a cabeça e a cauda não saírem do terreno.
-			local edge = Config.PLOT_SIZE / 2 - math.max(dino.Length, dino.Width) / 2 - 1
+			local edge = Config.PLOT_SIZE / 2 - dino.Reach
 			x = math.clamp(x, -edge, edge)
 			z = math.clamp(z, -edge, edge)
 			local candidate = Models.GetPlacementCFrame(ground, x, z, 0).Position
@@ -179,7 +179,7 @@ local function pickUp(player, dino)
 
 	-- O dino segue o jogador, logo atrás dele, sem sair do terreno.
 	local ground = dino.Plot.Ground
-	local limit = Config.PLOT_SIZE / 2 - math.max(dino.Length, dino.Width) / 2 - 1
+	local limit = Config.PLOT_SIZE / 2 - dino.Reach
 	dino.CarryConnection = RunService.Heartbeat:Connect(function(deltaTime)
 		local currentRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 		if not currentRoot or not dino.Model.Parent then
@@ -261,6 +261,7 @@ local function spawnDino(player, plot, entry)
 		Label = label,
 		Width = math.max(boxSize.X * 0.8, 1),
 		Length = math.max(boxSize.Z * 0.8, 1),
+		Reach = math.max(boxSize.X, boxSize.Z) / 2 + 1, -- distância do centro até a ponta do corpo, com folga
 		State = "Wander",
 		CarryPrompt = carryPrompt,
 	}
