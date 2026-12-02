@@ -3,6 +3,7 @@
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -12,8 +13,10 @@ local PlotManager = require(script.Parent.PlotManager)
 
 local DinosaurSystem = {}
 
--- [uid] = { Player, Plot, Model, Entry, Label }
+-- [uid] = { Player, Plot, Model, Entry, Label, Width, Length, State, Tween, CarryPrompt }
+-- State: "Wander" (passeando) ou "Carried" (seguindo o jogador)
 local dinos = {}
+local carrying = {} -- [player] = dino que ele está levando
 
 local function getPending(entry)
 	local def = Config.SPECIES[entry.Species]
@@ -40,13 +43,49 @@ local function collect(player, dino)
 	refresh(dino)
 end
 
--- Faz o dinossauro passear em volta da casa dele, sem sair do terreno.
+-- Lista do que bloqueia o caminho dos dinos no terreno.
+local function getBlockers(plot)
+	local blockers = { plot.Obstacles, plot.Buildings }
+	local stall = plot:FindFirstChild("ShopStall")
+	if stall then
+		table.insert(blockers, stall)
+	end
+	return blockers
+end
+
+-- Confere se o dino cabe no destino e se o caminho em linha reta está livre.
+local function isPathClear(dino, fromPosition, toPosition)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = getBlockers(dino.Plot)
+
+	local lift = Vector3.new(0, 1.5, 0)
+	local size = Vector3.new(dino.Width, 2, dino.Width)
+	local direction = toPosition - fromPosition
+	if direction.Magnitude < 0.1 then
+		return false
+	end
+	local extra = direction.Unit * (dino.Length / 2)
+	local castFrom = CFrame.lookAt(fromPosition + lift, toPosition + lift)
+	if workspace:Blockcast(castFrom, size, direction + extra, params) then
+		return false
+	end
+
+	local overlap = OverlapParams.new()
+	overlap.FilterType = Enum.RaycastFilterType.Include
+	overlap.FilterDescendantsInstances = params.FilterDescendantsInstances
+	local footprint = Vector3.new(dino.Width, 2, dino.Length)
+	local destination = CFrame.lookAt(toPosition + lift, toPosition + lift + direction)
+	return #workspace:GetPartBoundsInBox(destination, footprint, overlap) == 0
+end
+
+-- Faz o dinossauro passear em volta da casa dele, desviando do que estiver no caminho.
 local function wander(dino)
 	local ground = dino.Plot.Ground
 	local cframeValue = Instance.new("CFrameValue")
 	cframeValue.Value = dino.Model:GetPivot()
 	cframeValue.Changed:Connect(function(value)
-		if dino.Model.Parent then
+		if dino.Model.Parent and dino.State == "Wander" then
 			dino.Model:PivotTo(value)
 		end
 	end)
@@ -56,15 +95,26 @@ local function wander(dino)
 		if not dino.Model.Parent then
 			break
 		end
-		local radius = Config.DINO_WANDER_RADIUS
-		local x, z = Models.SnapToGrid(
-			dino.Entry.X + rng:NextNumber(-radius, radius),
-			dino.Entry.Z + rng:NextNumber(-radius, radius)
-		)
+		if dino.State ~= "Wander" then
+			continue
+		end
 		local start = dino.Model:GetPivot()
-		local targetPosition = Models.GetPlacementCFrame(ground, x, z, 0).Position
-		local distance = (targetPosition - start.Position).Magnitude
-		if distance > 1 then
+		local radius = Config.DINO_WANDER_RADIUS
+		-- Tenta alguns destinos até achar um com caminho livre.
+		local targetPosition = nil
+		for _ = 1, 10 do
+			local x, z = Models.SnapToGrid(
+				dino.Entry.X + rng:NextNumber(-radius, radius),
+				dino.Entry.Z + rng:NextNumber(-radius, radius)
+			)
+			local candidate = Models.GetPlacementCFrame(ground, x, z, 0).Position
+			if isPathClear(dino, start.Position, candidate) then
+				targetPosition = candidate
+				break
+			end
+		end
+		if targetPosition then
+			local distance = (targetPosition - start.Position).Magnitude
 			local facing = CFrame.lookAt(start.Position, Vector3.new(targetPosition.X, start.Position.Y, targetPosition.Z))
 			cframeValue.Value = facing
 			local tween = TweenService:Create(
@@ -72,11 +122,76 @@ local function wander(dino)
 				TweenInfo.new(distance / Config.DINO_WALK_SPEED, Enum.EasingStyle.Linear),
 				{ Value = facing.Rotation + targetPosition }
 			)
+			dino.Tween = tween
 			tween:Play()
 			tween.Completed:Wait()
+			dino.Tween = nil
 		end
 	end
 	cframeValue:Destroy()
+end
+
+-- Levar e soltar ------------------------------------------------------------
+
+local function drop(dino)
+	local player = dino.Player
+	if carrying[player] == dino then
+		carrying[player] = nil
+	end
+	if dino.CarryConnection then
+		dino.CarryConnection:Disconnect()
+		dino.CarryConnection = nil
+	end
+	if not dino.Model.Parent then
+		return
+	end
+	-- O lugar onde foi solto vira a nova "casa" do dino (salva).
+	local ground = dino.Plot.Ground
+	local offset = dino.Model:GetPivot().Position - ground.Position
+	local x, z = Models.SnapToGrid(offset.X, offset.Z)
+	dino.Entry.X = x
+	dino.Entry.Z = z
+	local rotation = dino.Model:GetPivot().Rotation
+	dino.Model:PivotTo(rotation + Models.GetPlacementCFrame(ground, x, z, 0).Position)
+	dino.State = "Wander"
+	dino.CarryPrompt.ActionText = "Levar"
+end
+
+local function pickUp(player, dino)
+	if PlotManager.GetOwner(dino.Plot) ~= player or carrying[player] then
+		return
+	end
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	dino.State = "Carried"
+	if dino.Tween then
+		dino.Tween:Cancel()
+	end
+	carrying[player] = dino
+	dino.CarryPrompt.ActionText = "Soltar aqui"
+
+	-- O dino segue o jogador, logo atrás dele, sem sair do terreno.
+	local ground = dino.Plot.Ground
+	local limit = Config.PLOT_SIZE / 2 - 2
+	dino.CarryConnection = RunService.Heartbeat:Connect(function(deltaTime)
+		local currentRoot = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+		if not currentRoot or not dino.Model.Parent then
+			drop(dino)
+			return
+		end
+		local behind = currentRoot.CFrame * CFrame.new(0, 0, 3 + dino.Length / 2)
+		local offset = behind.Position - ground.Position
+		local x = math.clamp(offset.X, -limit, limit)
+		local z = math.clamp(offset.Z, -limit, limit)
+		local targetPosition = Models.GetPlacementCFrame(ground, x, z, 0).Position
+		local look = currentRoot.CFrame.LookVector
+		local target = CFrame.lookAt(targetPosition, targetPosition + Vector3.new(look.X, 0, look.Z))
+		local alpha = math.clamp(deltaTime * 8, 0, 1)
+		dino.Model:PivotTo(dino.Model:GetPivot():Lerp(target, alpha))
+	end)
 end
 
 local function spawnDino(player, plot, entry)
@@ -120,11 +235,42 @@ local function spawnDino(player, plot, entry)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = hitbox
 
+	local carryPrompt = Instance.new("ProximityPrompt")
+	carryPrompt.ActionText = "Levar"
+	carryPrompt.ObjectText = def.DisplayName
+	carryPrompt.MaxActivationDistance = 14
+	carryPrompt.RequiresLineOfSight = false
+	carryPrompt.HoldDuration = 0.3
+	carryPrompt.KeyboardKeyCode = Enum.KeyCode.G
+	carryPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
+	carryPrompt.UIOffset = Vector2.new(0, 80)
+	carryPrompt.Parent = hitbox
+
 	-- A caixa invisível acompanha o dinossauro, porque está dentro do modelo.
 	model.Parent = plot.Dinos
 
-	local dino = { Player = player, Plot = plot, Model = model, Entry = entry, Label = label }
+	local dino = {
+		Player = player,
+		Plot = plot,
+		Model = model,
+		Entry = entry,
+		Label = label,
+		Width = math.max(boxSize.X * 0.8, 1),
+		Length = math.max(boxSize.Z * 0.8, 1),
+		State = "Wander",
+		CarryPrompt = carryPrompt,
+	}
 	dinos[entry.Uid] = dino
+	carryPrompt.Triggered:Connect(function(whoTriggered)
+		if whoTriggered ~= player then
+			return
+		end
+		if dino.State == "Carried" then
+			drop(dino)
+		else
+			pickUp(player, dino)
+		end
+	end)
 	prompt.Triggered:Connect(function(whoTriggered)
 		if whoTriggered == player then
 			collect(player, dino)
@@ -171,6 +317,9 @@ end
 
 function DinosaurSystem.Init()
 	Players.PlayerRemoving:Connect(function(player)
+		if carrying[player] then
+			drop(carrying[player])
+		end
 		for uid, dino in dinos do
 			if dino.Player == player then
 				dinos[uid] = nil

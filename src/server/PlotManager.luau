@@ -11,8 +11,10 @@ local plotOwners = {} -- [plot] = player
 local layout = nil
 
 local function setSignText(plot, text)
-	local label = plot.Sign.Billboard.Label
-	label.Text = text
+	local billboard = plot.Sign.Billboard
+	billboard.Label.Text = text
+	-- Terreno sem dono não mostra placa, para não poluir a visão do vizinho.
+	billboard.Enabled = text ~= "Terreno livre"
 end
 
 local function createPlot(index, position)
@@ -130,7 +132,7 @@ function PlotManager.CreateShopStall(plot, ground)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(160, 40)
-	billboard.MaxDistance = 70
+	billboard.MaxDistance = 50
 	billboard.Parent = signPart
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
