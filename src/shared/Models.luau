@@ -35,10 +35,21 @@ function Models.GetVariants(category, name)
 	return {}
 end
 
+-- Define o pivô do modelo. Quando o modelo tem PrimaryPart, o Roblox usa o
+-- pivô da PrimaryPart e ignora WorldPivot, então ajustamos o PivotOffset dela.
+function Models.SetPivot(model, target)
+	local primary = model.PrimaryPart
+	if primary then
+		primary.PivotOffset = primary.CFrame:Inverse() * target
+	else
+		model.WorldPivot = target
+	end
+end
+
 -- Coloca o pivô no centro da base do modelo.
 local function setPivotToBottom(model)
 	local boxCFrame, boxSize = model:GetBoundingBox()
-	model.WorldPivot = CFrame.new(boxCFrame.Position - Vector3.new(0, boxSize.Y / 2, 0))
+	Models.SetPivot(model, CFrame.new(boxCFrame.Position - Vector3.new(0, boxSize.Y / 2, 0)))
 end
 
 -- Copia um modelo da pasta Assets: remove scripts (modelos grátis podem ter scripts
@@ -99,7 +110,7 @@ local function buildPlaceholderObstacle(typeName)
 		CFrame = CFrame.new(0, def.Size.Y / 2, 0),
 	})
 	model.PrimaryPart = part
-	model.WorldPivot = CFrame.new(0, 0, 0)
+	Models.SetPivot(model, CFrame.new(0, 0, 0))
 	return model
 end
 
@@ -217,7 +228,7 @@ function Models.BuildItem(itemId)
 		newPart(model, { Size = Vector3.new(2, 2, 2), CFrame = CFrame.new(0, 1, 0) })
 	end
 	model.PrimaryPart = model:FindFirstChildWhichIsA("BasePart")
-	model.WorldPivot = CFrame.new(0, 0, 0)
+	Models.SetPivot(model, CFrame.new(0, 0, 0))
 	return model
 end
 
@@ -240,7 +251,7 @@ function Models.BuildEgg(species)
 	mesh.MeshType = Enum.MeshType.Sphere
 	mesh.Parent = egg
 	model.PrimaryPart = egg
-	model.WorldPivot = CFrame.new(0, 0, 0)
+	Models.SetPivot(model, CFrame.new(0, 0, 0))
 	return model
 end
 
@@ -303,7 +314,7 @@ local function buildPlaceholderDino(species)
 		})
 	end
 	model.PrimaryPart = body
-	model.WorldPivot = CFrame.new(0, 0, 0)
+	Models.SetPivot(model, CFrame.new(0, 0, 0))
 	return model
 end
 

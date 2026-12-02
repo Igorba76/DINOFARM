@@ -110,7 +110,7 @@ function PlotManager.CreateShopStall(plot, ground)
 		part("Roof", Vector3.new(14, 0.6, 6), CFrame.new(0, 9.2, 0.5) * CFrame.Angles(math.rad(-12), 0, 0),
 			Color3.fromRGB(200, 70, 60), Enum.Material.Fabric)
 		stall.PrimaryPart = stall.Counter
-		stall.WorldPivot = CFrame.new(0, 0, 0)
+		Models.SetPivot(stall, CFrame.new(0, 0, 0))
 	end
 	stall.Name = "ShopStall"
 
