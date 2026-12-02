@@ -1,0 +1,6 @@
+# Arquivos gerados pelo Rojo / Studio
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
