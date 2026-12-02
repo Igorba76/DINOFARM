@@ -63,6 +63,10 @@ local function createPlot(index, position)
 	buildings.Name = "Buildings"
 	buildings.Parent = plot
 
+	local dinos = Instance.new("Folder")
+	dinos.Name = "Dinos"
+	dinos.Parent = plot
+
 	PlotManager.CreateShopStall(plot, ground)
 
 	plot.PrimaryPart = ground
@@ -241,6 +245,7 @@ function PlotManager.ReleasePlot(player)
 	plot:SetAttribute("OwnerUserId", 0)
 	plot.Obstacles:ClearAllChildren()
 	plot.Buildings:ClearAllChildren()
+	plot.Dinos:ClearAllChildren()
 	setSignText(plot, "Terreno livre")
 end
 

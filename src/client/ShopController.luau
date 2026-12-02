@@ -24,7 +24,8 @@ local function buy(itemId)
 	end)
 	local item = Config.SHOP_ITEMS[itemId]
 	if ok and success then
-		setStatus(("Comprou %s! Você tem %d. Use o botão Construir."):format(item.DisplayName, result), UI.COLORS.Gold)
+		local tip = item.Kind == "Egg" and "Coloque no ninho." or "Use o botão Construir."
+		setStatus(("Comprou %s! Você tem %d. %s"):format(item.DisplayName, result, tip), UI.COLORS.Gold)
 	else
 		setStatus(ok and tostring(result) or "Erro de conexão. Tente de novo.", UI.COLORS.Danger)
 	end

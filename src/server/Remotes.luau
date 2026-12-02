@@ -16,6 +16,7 @@ end
 
 Remotes.BuyItem = newFunction("BuyItem")
 Remotes.PlaceItem = newFunction("PlaceItem")
+Remotes.IncubateEgg = newFunction("IncubateEgg")
 
 folder.Parent = ReplicatedStorage
 

@@ -7,6 +7,8 @@ local PlotManager = require(script.Parent.PlotManager)
 local CleaningSystem = require(script.Parent.CleaningSystem)
 local ShopSystem = require(script.Parent.ShopSystem)
 local BuildingSystem = require(script.Parent.BuildingSystem)
+local NestSystem = require(script.Parent.NestSystem)
+local DinosaurSystem = require(script.Parent.DinosaurSystem)
 
 -- Modelos grátis da loja do Roblox podem trazer scripts escondidos.
 -- Apagamos qualquer script dentro de ReplicatedStorage.Assets por segurança.
@@ -23,6 +25,8 @@ end
 PlotManager.CreatePlots()
 ShopSystem.Init()
 BuildingSystem.Init()
+NestSystem.Init()
+DinosaurSystem.Init()
 
 local function onPlayerAdded(player)
 	local data = PlayerData.Load(player)
@@ -38,6 +42,7 @@ local function onPlayerAdded(player)
 
 	CleaningSystem.SpawnObstacles(player, plot)
 	BuildingSystem.SpawnPlaced(player, plot)
+	DinosaurSystem.SpawnAll(player, plot)
 
 	-- Sempre que o personagem nascer, leva ele para o centro do terreno.
 	local function onCharacterAdded(character)

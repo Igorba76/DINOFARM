@@ -15,8 +15,9 @@ Config.STARTING_DATA = {
 	Stone = 0,
 	Fiber = 0,
 	ClearedObstacles = {}, -- ids dos obstáculos já limpos, ex.: { O3 = true }
-	Inventory = {}, -- itens comprados e ainda não colocados, ex.: { WoodFence = 2 }
-	Placed = {}, -- itens colocados no terreno: { { Item = "WoodFence", X = 4, Z = -10, R = 90 } }
+	Inventory = { Nest = 1 }, -- itens comprados e ainda não colocados; todo jogador começa com 1 ninho
+	Dinos = {}, -- dinossauros: { { Uid = "...", Species = "Triceratops", X = 0, Z = 0, LastCollect = os.time() } }
+	Placed = {}, -- itens colocados: { { Uid = "...", Item = "WoodFence", X = 4, Z = -10, R = 90, Egg = nil } }
 }
 
 -- Nome mostrado no placar (canto superior direito) para cada recurso.
@@ -89,23 +90,107 @@ Config.MAX_PLACED_ITEMS = 300
 -- Itens à venda. Cost usa os mesmos nomes de recurso de STARTING_DATA.
 -- Para trocar a aparência, coloque um modelo com o mesmo nome do item em
 -- ReplicatedStorage.Assets.Buildables (ex.: Buildables.WoodFence).
+-- Kind: "Build" = item para colocar no terreno, "Nest" = ninho, "Egg" = ovo (vai no ninho).
 Config.SHOP_ITEMS = {
+	Nest = {
+		Kind = "Nest",
+		DisplayName = "Ninho",
+		Description = "Choca um ovo por vez.",
+		Cost = { Coins = 25, Wood = 4, Fiber = 4 },
+	},
 	WoodFence = {
 		DisplayName = "Cerca de madeira",
+		Kind = "Build",
 		Description = "Um trecho de cerca de 8 studs.",
 		Cost = { Coins = 5, Wood = 2 },
 	},
 	StoneWall = {
 		DisplayName = "Muro de pedra",
+		Kind = "Build",
 		Description = "Mais resistente e bonito.",
 		Cost = { Coins = 8, Stone = 3 },
 	},
 	Torch = {
 		DisplayName = "Tocha",
+		Kind = "Build",
 		Description = "Ilumina a fazenda à noite.",
 		Cost = { Coins = 10, Wood = 1, Fiber = 2 },
 	},
 }
-Config.SHOP_ITEM_ORDER = { "WoodFence", "StoneWall", "Torch" }
+
+-- Dinossauros -----------------------------------------------------------------
+-- HatchSeconds: tempo no ninho. CoinsPerMinute: produção. O ovo de cada espécie
+-- vira um item "Egg_<espécie>" na loja automaticamente (veja o fim do arquivo).
+-- Para trocar a aparência, coloque um modelo em ReplicatedStorage.Assets.Dinosaurs.<espécie>.
+Config.DINO_PRODUCTION_CAP_MINUTES = 120 -- a produção acumulada para depois disso
+Config.DINO_WANDER_RADIUS = 18
+Config.DINO_WALK_SPEED = 6
+
+Config.SPECIES = {
+	Triceratops = {
+		DisplayName = "Tricerátops",
+		Rarity = "Comum",
+		EggCost = { Coins = 30 },
+		HatchSeconds = 60,
+		CoinsPerMinute = 2,
+		Height = 5,
+		Color = Color3.fromRGB(95, 140, 110),
+		Biped = false,
+	},
+	Stegosaurus = {
+		DisplayName = "Estegossauro",
+		Rarity = "Comum",
+		EggCost = { Coins = 40, Stone = 3 },
+		HatchSeconds = 90,
+		CoinsPerMinute = 3,
+		Height = 6,
+		Color = Color3.fromRGB(170, 120, 70),
+		Biped = false,
+	},
+	Velociraptor = {
+		DisplayName = "Velociraptor",
+		Rarity = "Incomum",
+		EggCost = { Coins = 80, Wood = 5 },
+		HatchSeconds = 180,
+		CoinsPerMinute = 5,
+		Height = 4,
+		Color = Color3.fromRGB(120, 110, 90),
+		Biped = true,
+	},
+	TRex = {
+		DisplayName = "Tiranossauro Rex",
+		Rarity = "Lendário",
+		EggCost = { Coins = 400, Wood = 20, Stone = 20 },
+		HatchSeconds = 600,
+		CoinsPerMinute = 20,
+		Height = 10,
+		Color = Color3.fromRGB(110, 70, 55),
+		Biped = true,
+	},
+}
+Config.SPECIES_ORDER = { "Triceratops", "Stegosaurus", "Velociraptor", "TRex" }
+
+Config.RARITY_COLORS = {
+	["Comum"] = Color3.fromRGB(200, 200, 200),
+	["Incomum"] = Color3.fromRGB(110, 200, 110),
+	["Raro"] = Color3.fromRGB(90, 150, 255),
+	["Épico"] = Color3.fromRGB(190, 110, 255),
+	["Lendário"] = Color3.fromRGB(255, 190, 60),
+}
+
+-- Ordem dos itens na loja. Os ovos entram no começo, criados a partir de SPECIES.
+Config.SHOP_ITEM_ORDER = { "Nest", "WoodFence", "StoneWall", "Torch" }
+for index, species in Config.SPECIES_ORDER do
+	local def = Config.SPECIES[species]
+	local itemId = "Egg_" .. species
+	Config.SHOP_ITEMS[itemId] = {
+		Kind = "Egg",
+		Species = species,
+		DisplayName = "Ovo de " .. def.DisplayName,
+		Description = ("%s · choca em %ds · %d moedas/min"):format(def.Rarity, def.HatchSeconds, def.CoinsPerMinute),
+		Cost = def.EggCost,
+	}
+	table.insert(Config.SHOP_ITEM_ORDER, index, itemId)
+end
 
 return Config

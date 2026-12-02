@@ -170,7 +170,7 @@ local function refreshInventory()
 	local any = false
 	for index, itemId in Config.SHOP_ITEM_ORDER do
 		local count = getCount(itemId)
-		if count > 0 then
+		if count > 0 and Config.SHOP_ITEMS[itemId].Kind ~= "Egg" then
 			any = true
 			local button = UI.Button(inventoryList, ("%s  (x%d)"):format(Config.SHOP_ITEMS[itemId].DisplayName, count), UI.COLORS.Row, {
 				LayoutOrder = index,
@@ -294,7 +294,7 @@ function BuildController.Init()
 	end)
 	-- Atualiza a lista quando o inventário muda.
 	localPlayer.AttributeChanged:Connect(function(name)
-		if string.sub(name, 1, 4) == "Inv_" and inventoryFrame.Visible then
+		if string.sub(name, 1, 4) == "Inv_" and inventoryFrame.Visible and not placingItem then
 			refreshInventory()
 		end
 	end)
