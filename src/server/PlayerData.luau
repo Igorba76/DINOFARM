@@ -91,6 +91,9 @@ function PlayerData.Load(player)
 	end
 
 	createLeaderstats(player, data)
+	for itemId, count in data.Inventory do
+		player:SetAttribute("Inv_" .. itemId, count)
+	end
 	return data
 end
 
@@ -113,6 +116,39 @@ function PlayerData.AddResource(player, resource, amount)
 		stat.Value = data[resource]
 	end
 	return true
+end
+
+-- Confere se o jogador tem todos os recursos de um custo, ex.: { Coins = 5, Wood = 2 }.
+function PlayerData.CanAfford(player, cost)
+	local data = PlayerData.Get(player)
+	if not data then
+		return false
+	end
+	for resource, amount in cost do
+		if type(data[resource]) ~= "number" or data[resource] < amount then
+			return false
+		end
+	end
+	return true
+end
+
+-- Desconta um custo. Só chame depois de CanAfford.
+function PlayerData.Spend(player, cost)
+	for resource, amount in cost do
+		PlayerData.AddResource(player, resource, -amount)
+	end
+end
+
+-- Soma itens ao inventário e avisa o cliente pelo atributo "Inv_<item>".
+function PlayerData.AddItem(player, itemId, amount)
+	local data = PlayerData.Get(player)
+	if not data then
+		return 0
+	end
+	local count = math.max((data.Inventory[itemId] or 0) + amount, 0)
+	data.Inventory[itemId] = count > 0 and count or nil
+	player:SetAttribute("Inv_" .. itemId, count)
+	return count
 end
 
 function PlayerData.Save(player)

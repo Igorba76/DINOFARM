@@ -1,11 +1,28 @@
 -- Script principal do servidor: liga os sistemas na ordem certa.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local PlayerData = require(script.Parent.PlayerData)
 local PlotManager = require(script.Parent.PlotManager)
 local CleaningSystem = require(script.Parent.CleaningSystem)
+local ShopSystem = require(script.Parent.ShopSystem)
+local BuildingSystem = require(script.Parent.BuildingSystem)
+
+-- Modelos grátis da loja do Roblox podem trazer scripts escondidos.
+-- Apagamos qualquer script dentro de ReplicatedStorage.Assets por segurança.
+local assets = ReplicatedStorage:FindFirstChild("Assets")
+if assets then
+	for _, descendant in assets:GetDescendants() do
+		if descendant:IsA("LuaSourceContainer") then
+			warn("[DinoFarm] Removendo script de modelo importado: " .. descendant:GetFullName())
+			descendant:Destroy()
+		end
+	end
+end
 
 PlotManager.CreatePlots()
+ShopSystem.Init()
+BuildingSystem.Init()
 
 local function onPlayerAdded(player)
 	local data = PlayerData.Load(player)
@@ -20,6 +37,7 @@ local function onPlayerAdded(player)
 	end
 
 	CleaningSystem.SpawnObstacles(player, plot)
+	BuildingSystem.SpawnPlaced(player, plot)
 
 	-- Sempre que o personagem nascer, leva ele para o centro do terreno.
 	local function onCharacterAdded(character)
