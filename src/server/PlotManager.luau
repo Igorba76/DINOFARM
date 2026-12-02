@@ -42,7 +42,7 @@ local function createPlot(index, position)
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "Billboard"
 	billboard.Size = UDim2.fromOffset(240, 50)
-	billboard.MaxDistance = 200
+	billboard.MaxDistance = 90
 	billboard.Parent = sign
 
 	local label = Instance.new("TextLabel")
@@ -130,7 +130,7 @@ function PlotManager.CreateShopStall(plot, ground)
 
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = UDim2.fromOffset(160, 40)
-	billboard.MaxDistance = 120
+	billboard.MaxDistance = 70
 	billboard.Parent = signPart
 	local label = Instance.new("TextLabel")
 	label.Size = UDim2.fromScale(1, 1)
