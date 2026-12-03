@@ -6,7 +6,7 @@ Eles são importados no Studio (Início › Importar 3D) e colocados em
 
 | Arquivo | Espécie | Origem | Triângulos |
 | --- | --- | --- | --- |
-| `sauros/Sauros.fbx` + texturas 1024px | Allosaurus | Sauros (TurboSquid), enviado pelo Igor | 9.236 |
+| `sauros/Sauros.fbx` + texturas 1024px | Triceratops | Sauros (TurboSquid), enviado pelo Igor | 9.236 |
 | `trex_roblox.fbx` | TRex | trex.fbx enviado pelo Igor (TurboSquid), sem animações | corpo 17.000, dentes, unhas, língua e olhos reduzidos (~22.000 no total) |
 
 A textura do corpo (`trex_diff.png`) não veio junto com o FBX original.

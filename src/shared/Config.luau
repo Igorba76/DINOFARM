@@ -157,16 +157,6 @@ Config.SPECIES = {
 		Color = Color3.fromRGB(120, 110, 90),
 		Biped = true,
 	},
-	Allosaurus = {
-		DisplayName = "Alossauro",
-		Rarity = "Incomum",
-		EggCost = { Coins = 120, Stone = 8 },
-		HatchSeconds = 240,
-		CoinsPerMinute = 7,
-		Height = 7,
-		Color = Color3.fromRGB(150, 90, 60),
-		Biped = true,
-	},
 	TRex = {
 		DisplayName = "Tiranossauro Rex",
 		Rarity = "Lendário",
@@ -178,7 +168,7 @@ Config.SPECIES = {
 		Biped = true,
 	},
 }
-Config.SPECIES_ORDER = { "Triceratops", "Stegosaurus", "Velociraptor", "Allosaurus", "TRex" }
+Config.SPECIES_ORDER = { "Triceratops", "Stegosaurus", "Velociraptor", "TRex" }
 
 Config.RARITY_COLORS = {
 	["Comum"] = Color3.fromRGB(200, 200, 200),
