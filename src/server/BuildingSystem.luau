@@ -52,6 +52,7 @@ local function createBuilding(player, plot, entry)
 	hitbox.Parent = model
 
 	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = "PickUpPrompt"
 	prompt.ActionText = "Guardar"
 	prompt.ObjectText = Config.SHOP_ITEMS[entry.Item].DisplayName
 	prompt.HoldDuration = 0.6

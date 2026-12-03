@@ -302,7 +302,8 @@ local function spawnDino(player, plot, entry)
 	hitbox.Parent = model
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(180, 44)
+	billboard.Name = "InfoLabel" -- o cliente esconde quando o jogador chega perto
+	billboard.Size = UDim2.fromOffset(120, 30)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, boxSize.Y / 2 + 2, 0)
 	billboard.MaxDistance = 70
 	billboard.Adornee = hitbox
@@ -319,19 +320,18 @@ local function spawnDino(player, plot, entry)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = "Coletar moedas"
 	prompt.ObjectText = def.DisplayName
-	prompt.MaxActivationDistance = 12
+	prompt.MaxActivationDistance = 8
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = hitbox
 
 	local carryPrompt = Instance.new("ProximityPrompt")
 	carryPrompt.ActionText = "Levar"
 	carryPrompt.ObjectText = def.DisplayName
-	carryPrompt.MaxActivationDistance = 14
+	carryPrompt.MaxActivationDistance = 8
 	carryPrompt.RequiresLineOfSight = false
 	carryPrompt.HoldDuration = 0.3
 	carryPrompt.KeyboardKeyCode = Enum.KeyCode.G
 	carryPrompt.GamepadKeyCode = Enum.KeyCode.ButtonX
-	carryPrompt.UIOffset = Vector2.new(0, 80)
 	carryPrompt.Parent = hitbox
 
 	-- A caixa invisível acompanha o dinossauro, porque está dentro do modelo.

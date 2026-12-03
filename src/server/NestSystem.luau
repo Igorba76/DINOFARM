@@ -44,6 +44,12 @@ local function refresh(nest)
 		eggModel:Destroy()
 	end
 
+	-- Ninho com ovo não pode ser guardado: esconde o botão Guardar (F).
+	local pickUpPrompt = nest.Model:FindFirstChild("PickUpPrompt", true)
+	if pickUpPrompt then
+		pickUpPrompt.MaxActivationDistance = entry.Egg and 0 or 8
+	end
+
 	if state == "Empty" then
 		nest.Label.Text = "Ninho vazio"
 		nest.Prompt.ActionText = "Colocar ovo"
@@ -103,7 +109,8 @@ function NestSystem.Setup(player, plot, model, entry)
 	model:SetAttribute("NestUid", entry.Uid)
 
 	local billboard = Instance.new("BillboardGui")
-	billboard.Size = UDim2.fromOffset(200, 36)
+	billboard.Name = "InfoLabel"
+	billboard.Size = UDim2.fromOffset(150, 28)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, 6, 0)
 	billboard.MaxDistance = 80
 	billboard.Adornee = model:FindFirstChild("Hitbox") or model.PrimaryPart
