@@ -125,6 +125,9 @@ Config.SHOP_ITEMS = {
 Config.DINO_PRODUCTION_CAP_MINUTES = 120 -- a produção acumulada para depois disso
 Config.DINO_WANDER_RADIUS = 18
 Config.DINO_WALK_SPEED = 6
+Config.DINO_STEP_SPEED = 9 -- velocidade do balanço dos passos
+Config.DINO_STEP_BOB = 0.04 -- quanto sobe a cada passo (fração da altura)
+Config.DINO_STEP_SWAY_DEGREES = 3 -- inclinação para os lados a cada passo
 
 Config.SPECIES = {
 	Triceratops = {

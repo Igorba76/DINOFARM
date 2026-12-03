@@ -18,6 +18,8 @@ local DinosaurSystem = {}
 local dinos = {}
 local carrying = {} -- [player] = dino que ele está levando
 
+local setWalking, getStepOffset -- definidas mais abaixo
+
 local function getPending(entry)
 	local def = Config.SPECIES[entry.Species]
 	local minutes = math.min((os.time() - entry.LastCollect) / 60, Config.DINO_PRODUCTION_CAP_MINUTES)
@@ -79,6 +81,83 @@ local function isPathClear(dino, fromPosition, toPosition)
 	return #workspace:GetPartBoundsInBox(destination, footprint, overlap) == 0
 end
 
+-- Animação -------------------------------------------------------------------
+-- Modelos com esqueleto podem ter animações reais: no modelo em
+-- ReplicatedStorage.Assets.Dinosaurs, coloque os atributos WalkAnimationId e
+-- IdleAnimationId (ex.: "rbxassetid://123"). Sem isso, o dino ganha um
+-- balanço de passos feito por código.
+
+local function setupAnimations(dino)
+	local model = dino.Model
+	local walkId = model:GetAttribute("WalkAnimationId")
+	local idleId = model:GetAttribute("IdleAnimationId")
+	if not walkId and not idleId then
+		return
+	end
+	local animator = model:FindFirstChildWhichIsA("Animator", true)
+	if not animator then
+		local controller = model:FindFirstChildWhichIsA("AnimationController", true)
+			or model:FindFirstChildWhichIsA("Humanoid", true)
+		if not controller then
+			controller = Instance.new("AnimationController")
+			controller.Parent = model
+		end
+		animator = Instance.new("Animator")
+		animator.Parent = controller
+	end
+	local function load(id)
+		if type(id) ~= "string" or id == "" then
+			return nil
+		end
+		local animation = Instance.new("Animation")
+		animation.AnimationId = id
+		local ok, track = pcall(function()
+			return animator:LoadAnimation(animation)
+		end)
+		if ok then
+			track.Looped = true
+			return track
+		end
+		warn("[DinosaurSystem] Não consegui carregar a animação " .. id .. ": " .. tostring(track))
+		return nil
+	end
+	dino.WalkTrack = load(walkId)
+	dino.IdleTrack = load(idleId)
+	if dino.IdleTrack then
+		dino.IdleTrack:Play()
+	end
+end
+
+function setWalking(dino, walking)
+	dino.Walking = walking
+	dino.StepStart = os.clock()
+	if dino.WalkTrack then
+		if walking then
+			dino.WalkTrack:Play(0.2)
+			if dino.IdleTrack then
+				dino.IdleTrack:Stop(0.2)
+			end
+		else
+			dino.WalkTrack:Stop(0.2)
+			if dino.IdleTrack then
+				dino.IdleTrack:Play(0.2)
+			end
+		end
+	end
+end
+
+-- Balanço de passos: sobe e desce a cada passo e inclina de leve para os lados.
+function getStepOffset(dino)
+	if not dino.Walking or dino.WalkTrack then
+		return CFrame.identity
+	end
+	local def = Config.SPECIES[dino.Entry.Species]
+	local t = (os.clock() - dino.StepStart) * Config.DINO_STEP_SPEED
+	local bob = math.abs(math.sin(t)) * def.Height * Config.DINO_STEP_BOB
+	local sway = math.sin(t) * math.rad(Config.DINO_STEP_SWAY_DEGREES)
+	return CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, sway)
+end
+
 -- Faz o dinossauro passear em volta da casa dele, desviando do que estiver no caminho.
 local function wander(dino)
 	local ground = dino.Plot.Ground
@@ -86,7 +165,7 @@ local function wander(dino)
 	cframeValue.Value = dino.Model:GetPivot()
 	cframeValue.Changed:Connect(function(value)
 		if dino.Model.Parent and dino.State == "Wander" then
-			dino.Model:PivotTo(value)
+			dino.Model:PivotTo(value * getStepOffset(dino))
 		end
 	end)
 	local rng = Random.new()
@@ -127,9 +206,14 @@ local function wander(dino)
 				{ Value = facing.Rotation + targetPosition }
 			)
 			dino.Tween = tween
+			setWalking(dino, true)
 			tween:Play()
 			tween.Completed:Wait()
+			setWalking(dino, false)
 			dino.Tween = nil
+			if dino.State == "Wander" and dino.Model.Parent then
+				dino.Model:PivotTo(cframeValue.Value) -- termina sem o balanço do passo
+			end
 		end
 	end
 	cframeValue:Destroy()
@@ -287,6 +371,7 @@ local function spawnDino(player, plot, entry)
 		end
 	end)
 	refresh(dino)
+	setupAnimations(dino)
 	task.spawn(wander, dino)
 end
 
